@@ -6,6 +6,7 @@
   "scripts": {
     "test": "tsx tests/run-tests.ts",
     "test:whatsapp": "bash tests/whatsapp-test.sh",
+    "test:semantic": "~/venv/bin/python tests/test_semantic.py",
     "parse": "tsx skills/property-search/scripts/cli.ts --filters-only",
     "search": "tsx skills/property-search/scripts/cli.ts"
   },

@@ -46,3 +46,17 @@ flowchart LR
 Two tables that live in a local MySQL database:
 1. rets_property: active California MLS listings
 2. california_sold: sold/closed transactions 
+
+**Semantic search (Week 6)**
+
+Finds active listings from a free-text description using OpenAI embeddings and cosine similarity.
+
+1. Add `OPENAI_API_KEY=...` to `.env`.
+2. Build the index. It is saved to `.embeddings/` (gitignored) and only embeds what is missing, so it can be re-run after an interruption or to pick up new listings.
+   * `~/venv/bin/python skills/semantic-search/scripts/embed_listings.py --limit 500` runs a cheap trial.
+   * `~/venv/bin/python skills/semantic-search/scripts/embed_listings.py` embeds everything, one listing at a time.
+3. Search: `~/venv/bin/python skills/semantic-search/scripts/semantic.py 'charming craftsman with mountain views'`
+
+Listings whose remarks change keep their old embedding until `.embeddings/` is deleted and rebuilt.
+
+Tests: `npm run test:semantic` (no API key or database needed).
