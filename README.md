@@ -60,3 +60,13 @@ Finds active listings from a free-text description using OpenAI embeddings and c
 Listings whose remarks change keep their old embedding until `.embeddings/` is deleted and rebuilt.
 
 Tests: `npm run test:semantic` (no API key or database needed).
+
+**Recommendations (Week 7)**
+
+Finds the 5 active listings most similar to one the user likes. The score is out of 100: 60 points for price, beds, city and size, and 40 for embedding similarity. Each price is checked against homes of similar size sold in the same city in the last 6 months.
+
+Needs the Week 6 embeddings index, and only recommends listings that are in it.
+
+Run: `~/venv/bin/python skills/recommendation/scripts/recommend.py '142 Hedge Bloom, Irvine'` (an address and city, or a listing ID)
+
+Tests: `npm run test:recommendation` (no API key or database needed).
