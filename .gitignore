@@ -4,3 +4,4 @@ node_modules/
 .sessions/
 .embeddings/
 __pycache__/
+skills/rag-knowledge/sources/
