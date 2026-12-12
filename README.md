@@ -70,3 +70,47 @@ Needs the Week 6 embeddings index, and only recommends listings that are in it.
 Run: `~/venv/bin/python skills/recommendation/scripts/recommend.py '142 Hedge Bloom, Irvine'` (an address and city, or a listing ID)
 
 Tests: `npm run test:recommendation` (no API key or database needed).
+
+**RAG knowledge assistant (Week 8)**
+
+Answers questions about real estate terms, MLS fields and database columns using only the indexed documents.
+
+1. Put the source documents in `skills/rag-knowledge/sources/` (gitignored, because the handbook is confidential):
+   * The Real Estate Data Analyst Primer, with "primer" in the file name (`.md`, `.txt` or `.pdf`; a PDF also needs `~/venv/bin/pip install pypdf`).
+   * Trestle field definitions: `~/venv/bin/python skills/rag-knowledge/scripts/fetch_trestle.py` downloads them.
+   * The schema reference from the handbook (optional fourth source).
+2. Build the index: `~/venv/bin/python skills/rag-knowledge/scripts/build_index.py`. This also adds the `california_sold` column list and Week 5 market summaries for five cities. Run it again after changing a source.
+3. Ask: `~/venv/bin/python skills/rag-knowledge/scripts/rag.py 'What does DOM mean?'`
+
+Tests: `npm run test:rag` (no API key or database needed).
+
+**Multi-agent orchestrator (Week 9, in progress)**
+
+One entry point that classifies each message and routes it to the right agent. Messages that ask for homes and market information run both agents in parallel and merge the answers.
+
+```mermaid
+flowchart LR
+    Q(["Message"]) --> C["classifyIntent"]
+    C -->|"search / mixed"| P["propertySearchAgent"]
+    C -->|"market / mixed"| M["marketStatsAgent"]
+    C -->|recommend| R["recommendationAgent"]
+    C -->|knowledge| K["ragAgent"]
+    C -->|email| E["emailDraftAgent<br/>(draft only)"]
+    P --> O(["One reply"])
+    M --> O
+    R --> O
+    K --> O
+    E --> O
+```
+
+| Agent | Status |
+| --- | --- |
+| propertySearchAgent | Working, uses `rets_property` |
+| marketStatsAgent | Working, uses `california_sold` |
+| emailDraftAgent | Composes drafts; approval and sending come in Week 11 |
+| recommendationAgent | Runs the Week 7 skill; needs the embeddings index |
+| ragAgent | Runs the Week 8 skill; needs the knowledge index |
+
+Try it: `npm run ask -- 'Find me affordable homes in Pasadena and tell me whether prices are rising.'` (prints the chosen intent and agents first)
+
+Tests: `npm run test:orchestrator` (no API key or database needed).

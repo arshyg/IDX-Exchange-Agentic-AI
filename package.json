@@ -8,6 +8,9 @@
     "test:whatsapp": "bash tests/whatsapp-test.sh",
     "test:semantic": "~/venv/bin/python tests/test_semantic.py",
     "test:recommendation": "~/venv/bin/python tests/test_recommendation.py",
+    "test:rag": "~/venv/bin/python tests/test_rag.py",
+    "test:orchestrator": "tsx --test tests/test-orchestrator.ts",
+    "ask": "tsx skills/orchestrator/scripts/cli.ts --user demo --trace",
     "parse": "tsx skills/property-search/scripts/cli.ts --filters-only",
     "search": "tsx skills/property-search/scripts/cli.ts"
   },

@@ -1,0 +1,111 @@
+/* The five agents the orchestrator can call (Week 9).
+ *   propertySearchAgent (Weeks 2-4) runs here. marketStatsAgent (Week 5), recommendationAgent (Week 7)
+ *   and ragAgent (Week 8) run the Python skills. emailDraftAgent only drafts; sending is Week 11.
+*/
+
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { searchActiveListings } from "../../property-search/scripts/search.ts";
+import { formatListingCard } from "../../property-search/scripts/format.ts";
+import { getSession, updateSession, type UserSession } from "../../property-search/scripts/session.ts";
+import type { ListingRow } from "../../property-search/scripts/types.ts";
+import { extractCity, parseFilters } from "./classifyIntent.ts";
+
+const run = promisify(execFile);
+const SKILLS = path.resolve(fs.realpathSync(import.meta.dirname), "../..");
+const PYTHON = process.env.PYTHON_BIN ?? path.join(os.homedir(), "venv/bin/python");
+
+// Runs another skill's Python script and returns what it prints
+async function runSkill(script: string, input: string): Promise<AgentResult> {
+  const { stdout } = await run(PYTHON, [path.join(SKILLS, script), input]);
+  return { response: stdout.trim() };
+}
+
+export interface AgentResult {
+  response: string;
+  listings?: ListingRow[];
+  draft?: { subject: string; body: string; status: "pending_approval" };
+}
+
+export interface Agents {
+  propertySearchAgent(query: string, userId: string, options?: { askFollowUps?: boolean }): Promise<AgentResult>;
+  marketStatsAgent(query: string, userId: string): Promise<AgentResult>;
+  recommendationAgent(listing?: ListingRow): Promise<AgentResult>;
+  ragAgent(query: string): Promise<AgentResult>;
+  emailDraftAgent(query: string, userId: string): Promise<AgentResult>;
+}
+
+async function propertySearchAgent(query: string, userId: string, { askFollowUps = true } = {}): Promise<AgentResult> {
+  const more = /\b(show|see) more\b|^more\b/i.test(query);
+  const updates: Partial<UserSession> = { conversationStep: getSession(userId).conversationStep + 1 };
+  for (const [key, value] of Object.entries(await parseFilters(query))) {
+    if (value !== null) (updates as Record<string, unknown>)[key] = value;
+  }
+  const session = updateSession(userId, updates);
+
+  if (!session.city) return { response: "Which city are you looking in?" };
+  if (askFollowUps && !more) {
+    if (!session.maxPrice) return { response: "What is your budget?" };
+    if (!session.type) return { response: "Any preferences: condo, townhome, or single family?" };
+  }
+
+  const page = more ? (session.page ?? 0) + 1 : 1;
+  const listings = await searchActiveListings({
+    city: session.city, maxPrice: session.maxPrice ?? null, beds: session.beds ?? null,
+    baths: session.baths ?? null, sqft: session.sqft ?? null, type: session.type ?? null,
+    pool: session.pool ?? null, hasView: session.hasView ?? null,
+  }, page, 5);
+  if (listings.length === 0) {
+    return { response: page > 1 ? "No more listings match this search." : `No active listings match in ${session.city}.`, listings };
+  }
+  updateSession(userId, { page, lastResults: listings });
+
+  // filters saved from earlier messages still apply, so always show them
+  const applied = [
+    session.maxPrice && `under $${session.maxPrice.toLocaleString("en-US")}`,
+    session.type, session.beds && `${session.beds}+ beds`, session.baths && `${session.baths}+ baths`,
+    session.sqft && `${session.sqft}+ sqft`, session.pool && "pool", session.hasView && "view",
+  ].filter(Boolean);
+  const heading = `Active listings in ${[session.city, ...applied].join(", ")} (lowest price first):`;
+  return { response: [heading, ...listings.map(formatListingCard)].join("\n\n"), listings };
+}
+
+async function marketStatsAgent(query: string, userId: string): Promise<AgentResult> {
+  const city = extractCity(query) ?? getSession(userId).city;
+  if (!city) return { response: "Which city's market would you like to know about?" };
+  return runSkill("market-stats/scripts/market.py", city);
+}
+
+async function recommendationAgent(listing?: ListingRow): Promise<AgentResult> {
+  if (!listing) return { response: "Search for homes first, then I can look for similar ones." };
+  return runSkill("recommendation/scripts/recommend.py", String(listing.L_ListingID));
+}
+
+async function ragAgent(query: string): Promise<AgentResult> {
+  return runSkill("rag-knowledge/scripts/rag.py", query);
+}
+
+// Only composes a draft. There is no send function; approval and sending are Week 11.
+async function emailDraftAgent(query: string, userId: string): Promise<AgentResult> {
+  const session = getSession(userId);
+  let subject: string, body: string;
+  if (/\b(market|trends?|stats|prices?)\b/i.test(query)) {
+    const city = extractCity(query) ?? session.city;
+    if (!city) return { response: "Which city should the market email cover?" };
+    subject = `${city} market summary`;
+    body = (await marketStatsAgent(query, userId)).response;
+  } else {
+    if (!session.lastResults?.length) return { response: "Search for homes first, then I can draft an email with the results." };
+    subject = `Homes in ${session.lastResults[0].L_City}`;
+    body = session.lastResults.map(formatListingCard).join("\n\n");
+  }
+  return {
+    response: `Draft email (not sent)\nSubject: ${subject}\n\n${body}`,
+    draft: { subject, body, status: "pending_approval" },
+  };
+}
+
+export const agents: Agents = { propertySearchAgent, marketStatsAgent, recommendationAgent, ragAgent, emailDraftAgent };
