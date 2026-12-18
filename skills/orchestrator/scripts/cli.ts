@@ -2,6 +2,7 @@
 
 import { closePool } from "../../property-search/scripts/db.ts";
 import { orchestrate } from "./orchestrate.ts";
+import { formatForWhatsApp, onWhatsAppMessage } from "./whatsapp.ts";
 
 const args = process.argv.slice(2);
 let userId = "", trace = false;
@@ -19,9 +20,13 @@ if (!userId || !message) {
 }
 
 try {
-  const result = await orchestrate(message, userId);
-  if (trace) console.log(`[intent: ${result.intent} | agents: ${result.agentsUsed.join(" + ") || "none"}]\n`);
-  console.log(result.response);
+  if (trace) {
+    const result = await orchestrate(message, userId);
+    console.log(`[intent: ${result.intent} | agents: ${result.agentsUsed.join(" + ") || "none"}]\n`);
+    console.log(formatForWhatsApp(result));
+  } else {
+    console.log(await onWhatsAppMessage(message, userId)); // what OpenClaw sends back to WhatsApp
+  }
 } finally {
   await closePool();
 }

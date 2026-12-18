@@ -13,9 +13,9 @@ function orNA(value: unknown): string {
 }
 
 export function formatListingCard(l: ListingRow): string {
-  return `*${l.L_Address}, ${l.L_City}*\n` +
-    `${money(l.price)} | ${orNA(l.beds)}bd/${orNA(l.baths)}ba | ${orNA(l.sqft)} sqft\n` +
-    `${orNA(l.DaysOnMarket)} days on market | ${orNA(l.PhotoCount)} photos`;
+  return `🏠 *${l.L_Address}, ${l.L_City}*\n` +
+    `💰 ${money(l.price)} | 🛏 ${orNA(l.beds)}bd/${orNA(l.baths)}ba | 📐 ${orNA(l.sqft)} sqft\n` +
+    `📅 ${orNA(l.DaysOnMarket)} days on market`;
 }
 
 export function formatSoldCard(s: SoldRow): string {

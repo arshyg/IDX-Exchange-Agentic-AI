@@ -114,3 +114,15 @@ flowchart LR
 Try it: `npm run ask -- 'Find me affordable homes in Pasadena and tell me whether prices are rising.'` (prints the chosen intent and agents first)
 
 Tests: `npm run test:orchestrator` (no API key or database needed).
+
+**WhatsApp layer (Week 10)**
+
+Every WhatsApp message goes through the orchestrator, so one chat handles search, market questions, recommendations, definitions and email drafts.
+
+WhatsApp → OpenClaw → `cli.ts` → `onWhatsAppMessage` → `orchestrate` → agents → `rets_property` / `california_sold` → formatted reply → WhatsApp
+
+* Listing cards use the WhatsApp format (🏠 address, 💰 price, 🛏 beds/baths, 📐 sqft, 📅 days on market), at most 5 per reply.
+* Errors return "Sorry, I hit an issue. Please try again." instead of nothing.
+* Setup: link the skill into OpenClaw (`ln -s "$PWD/skills/orchestrator" ~/.openclaw/workspace/skills/orchestrator`), then `openclaw gateway restart`.
+
+Tests: `npm run test:whatsapp-layer` (no API key, database or WhatsApp needed).
