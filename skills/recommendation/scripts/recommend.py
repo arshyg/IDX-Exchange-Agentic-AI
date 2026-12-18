@@ -101,7 +101,17 @@ def recommend(target: dict, top_k: int = 5) -> list[tuple[float, dict]]:
         if listing_id != target_id and listing_id in embeddings
     ]
     scored.sort(key=lambda x: x[0], reverse=True)
-    return scored[:top_k]
+
+    # A relisted home has a new ID but the same address: skip the target's own address and repeats
+    def address(row: dict) -> tuple[str, str]:
+        return (str(row["L_Address"]).strip().lower(), str(row["L_City"]).strip().lower())
+    seen = {address(target)}
+    unique = []
+    for score, row in scored:
+        if address(row) not in seen:
+            seen.add(address(row))
+            unique.append((score, row))
+    return unique[:top_k]
 
 
 def format_comps(comps: dict) -> str:
@@ -115,9 +125,9 @@ def format_comps(comps: dict) -> str:
 def format_recommendation(rank: int, score: float, listing: dict, comps: dict) -> str:
     baths = f"{float(listing['LM_Dec_3']):g}" if listing["LM_Dec_3"] is not None else "?"
     return "\n".join([
-        f"{rank}. *{listing['L_Address']}, {listing['L_City']}*",
-        f"${listing['L_SystemPrice']:,} | {or_unknown(listing['L_Keyword2'])}bd/{baths}ba | {listing['LM_Int2_3']} sqft",
-        f"{or_unknown(listing['DaysOnMarket'])} days on market | Match score {score:.1f}/100",
+        f"{rank}. 🏠 *{listing['L_Address']}, {listing['L_City']}*",
+        f"💰 ${listing['L_SystemPrice']:,} | 🛏 {or_unknown(listing['L_Keyword2'])}bd/{baths}ba | 📐 {listing['LM_Int2_3']} sqft",
+        f"📅 {or_unknown(listing['DaysOnMarket'])} days on market | Match score {score:.1f}/100",
         format_comps(comps),
     ])
 

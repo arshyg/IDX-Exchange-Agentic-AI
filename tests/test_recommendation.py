@@ -44,6 +44,15 @@ def test_top_5_best_first_without_the_target():
     assert ids == ["C0", "C1", "C2", "C3", "C4"], ids
 
 
+def test_relisted_homes_are_not_recommended_twice():
+    # R1 is the target relisted under a new ID; R2 and R3 are one other home listed twice
+    rows = [home("R1", L_Address="T Main St"), home("R2", L_Address="9 Elm St"), home("R3", L_Address="9 Elm St"), home("C9")]
+    recommend.get_candidates = lambda: rows
+    recommend.load_listing_embeddings = lambda: [(i, SAME) for i in ["T", "R1", "R2", "R3", "C9"]]
+    ids = [row["L_ListingID"] for _, row in recommend.recommend(home())]
+    assert ids == ["R2", "C9"], ids
+
+
 def test_comp_validation():
     captured = []
     recommend.query = lambda sql, params: captured.append(params) or [{"avg_ppsf": 500.0, "comp_count": 12}]
