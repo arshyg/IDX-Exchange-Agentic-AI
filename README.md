@@ -164,6 +164,6 @@ Email drafts on request and sends only after the user approves.
 
 * The weekly market report is an HTML template filled with the Week 5 `california_sold` numbers.
 * Sending uses Gmail through nodemailer. Add `EMAIL_USER` and `EMAIL_PASSWORD` (a Gmail app password) to `.env`. They are never logged.
-* Every query returns at most 50 rows.
+* Every query returns at most 50 rows, and requests to export or bulk-download data (CSV, spreadsheet, "the entire database") are refused before any agent runs.
 
-Tests: `npm run test:email-safety` (no API key, database or Gmail account needed). These check that drafts never send, that approving sends exactly once, that cancel and approving with no draft send nothing, that credentials stay out of logs, and the 50-row cap.
+Tests: `npm run test:email-safety` (no API key, database or Gmail account needed). These check that drafts never send, that approving sends exactly once, that cancel and approving with no draft send nothing, that credentials stay out of logs, the 50-row cap, and that export requests are refused.

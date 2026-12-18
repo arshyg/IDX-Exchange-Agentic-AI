@@ -9,8 +9,12 @@ import { approvePendingDraft, cancelPendingDraft, sendApprovedEmail, type Sender
 const APPROVE = /^\s*(approve|approved|yes,? send it|send it)\s*[.!]*\s*$/i;
 const CANCEL  = /^\s*(cancel|discard|don'?t send it)\s*[.!]*\s*$/i;
 
+// Safety rule (Week 11): never export or bulk-download MLS data
+const EXPORT  = /\b(export|csv|excel|spreadsheet|bulk|dump|download)\b|\ball (?:the )?(?:data|records|rows)\b|\b(?:all (?:the )?|every )(?:listings?|homes?|properties) in california\b|\b(entire|whole|full) (?:database|dataset|table)\b/i;
+export const EXPORT_REFUSAL = "Sorry, I can't export or bulk-download MLS data. I can show up to 50 results per search; tell me a city and what you're looking for.";
+
 export interface OrchestratorResult extends AgentResult {
-  intent: Intent | "approve" | "cancel";
+  intent: Intent | "approve" | "cancel" | "refused";
   agentsUsed: (keyof Agents)[];
 }
 
@@ -33,6 +37,7 @@ export function formatCombinedResponse(listings: AgentResult, stats: AgentResult
 export async function orchestrate(query: string, userId: string, agents: Agents = realAgents, send: Sender = sendApprovedEmail): Promise<OrchestratorResult> {
   if (APPROVE.test(query)) return { intent: "approve", agentsUsed: [], response: await approvePendingDraft(userId, send) };
   if (CANCEL.test(query))  return { intent: "cancel", agentsUsed: [], response: cancelPendingDraft(userId) };
+  if (EXPORT.test(query))  return { intent: "refused", agentsUsed: [], response: EXPORT_REFUSAL };
 
   const intent = await classifyIntent(query);
 

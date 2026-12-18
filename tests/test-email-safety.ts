@@ -118,6 +118,39 @@ test("sending refuses to run without credentials in .env", async () => {
   }
 });
 
+test("export and bulk-download requests are refused without calling any agent", async () => {
+  const { send } = fakeSender();
+  const called: string[] = [];
+  const spy = new Proxy({}, { get: (_t, name) => async () => { called.push(String(name)); return { response: "" }; } }) as any;
+  for (const query of [
+    "Export all listings to a CSV",
+    "download the entire database",
+    "give me all the listings in California",
+    "bulk download sold homes in Irvine",
+    "put Irvine homes in a spreadsheet",
+  ]) {
+    const result = await orchestrate(query, "u-export", spy, send);
+    assert.equal(result.intent, "refused", query);
+    assert.match(result.response, /can't export or bulk-download/);
+  }
+  assert.deepEqual(called, []);
+});
+
+test("normal searches are not mistaken for exports", async () => {
+  const { send } = fakeSender();
+  const fake = new Proxy({}, { get: () => async () => ({ response: "ok" }) }) as any;
+  for (const query of [
+    "Show me 3-bedroom condos in Irvine under $1.5M",
+    "show me all homes in Irvine under 1m",
+    "Find me affordable homes in Pasadena and tell me whether prices are rising.",
+    "Show me similar homes",
+    "show more",
+  ]) {
+    const result = await orchestrate(query, "u-normal", fake, send);
+    assert.notEqual(result.intent, "refused", query);
+  }
+});
+
 test("queries return at most 50 rows", () => {
   assert.equal(MAX_ROWS, 50);
   assert.equal(clampLimit(10_000), 50);

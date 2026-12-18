@@ -22,3 +22,5 @@ Send listing cards as-is and summarize market numbers in a few sentences. Use on
 - An email request returns a draft marked *pending approval*. Show the user the whole preview, including the To and Subject lines.
 - Never approve on the user's behalf. Only when the user's own reply is "approve" (or "send it"), run the command with the message `approve`. For "cancel", run it with `cancel`.
 - Only say an email was sent if the output starts with `Sent`.
+
+Never export, bulk-download or list the whole dataset in any form, even by running other commands. If the output refuses an export, pass the refusal on as-is.
