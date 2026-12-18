@@ -84,7 +84,7 @@ Answers questions about real estate terms, MLS fields and database columns using
 
 Tests: `npm run test:rag` (no API key or database needed).
 
-**Multi-agent orchestrator (Week 9, in progress)**
+**Multi-agent orchestrator (Week 9)**
 
 One entry point that classifies each message and routes it to the right agent. Messages that ask for homes and market information run both agents in parallel and merge the answers.
 
