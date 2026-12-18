@@ -39,6 +39,8 @@ export async function orchestrate(query: string, userId: string, agents: Agents 
   switch (intent) {
     case "search":
       return { intent, agentsUsed: ["propertySearchAgent"], ...await safely("property search", agents.propertySearchAgent(query, userId)) };
+    case "describe":
+      return { intent, agentsUsed: ["semanticSearchAgent"], ...await safely("semantic search", agents.semanticSearchAgent(query, userId)) };
     case "market":
       return { intent, agentsUsed: ["marketStatsAgent"], ...await safely("market data", agents.marketStatsAgent(query, userId)) };
     case "recommend":

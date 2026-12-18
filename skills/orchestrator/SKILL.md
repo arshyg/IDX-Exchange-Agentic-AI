@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Single entry point for California real estate messages. Routes each message to property search, market statistics, recommendations, knowledge or email drafting, and combines answers when a message asks for both homes and market information, for example "Find homes in Pasadena and tell me whether prices are rising".
+description: Single entry point for California real estate messages. Routes each message to property search, semantic search (free-text descriptions like "charming craftsman with mountain views"), market statistics, recommendations, knowledge or email drafting, and combines answers when a message asks for both homes and market information, for example "Find homes in Pasadena and tell me whether prices are rising".
 ---
 
 # Orchestrator

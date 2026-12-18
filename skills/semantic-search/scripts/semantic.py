@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -126,9 +127,14 @@ def semantic_search(query: str) -> str:
 
 
 # Run from the terminal: python semantic.py 'charming craftsman with mountain views'
+# --json prints the listing rows instead, for the orchestrator (it saves them so "similar homes" can follow)
 if __name__ == "__main__":
-    query = " ".join(sys.argv[1:]).strip()
+    as_json = "--json" in sys.argv[1:]
+    query = " ".join(a for a in sys.argv[1:] if a != "--json").strip()
     if not query:
-        print("Usage: python semantic.py <description>")
+        print("Usage: python semantic.py <description> [--json]")
         sys.exit(1)
-    print(semantic_search(query))
+    if as_json:
+        print(json.dumps(fetch_active_listings(find_similar_listings(query, load_listing_embeddings())), default=str))
+    else:
+        print(semantic_search(query))

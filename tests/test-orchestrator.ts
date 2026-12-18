@@ -8,6 +8,10 @@ import type { Agents } from "../skills/orchestrator/scripts/agents.ts";
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "orchestrator-"));
 process.env.SESSIONS_DIR = folder; // must be set before session.ts loads
+// Fake "python" for the semantic search agent: prints one listing as the --json output would
+const fakePython = path.join(folder, "fake-python.sh");
+fs.writeFileSync(fakePython, `#!/bin/sh\necho '[{"L_ListingID":"42","L_Address":"9 Elm St","L_City":"Pasadena","price":"1000000","beds":3,"baths":"2.0","sqft":1500,"DaysOnMarket":8,"L_Remarks":"Charming craftsman with mountain views"}]'\n`, { mode: 0o755 });
+process.env.PYTHON_BIN = fakePython; // must be set before agents.ts loads
 const { classifyIntent, extractCity } = await import("../skills/orchestrator/scripts/classifyIntent.ts");
 const { orchestrate } = await import("../skills/orchestrator/scripts/orchestrate.ts");
 const { agents: realAgents } = await import("../skills/orchestrator/scripts/agents.ts");
@@ -33,6 +37,10 @@ const routes: [string, string, string[]][] = [
   ["Show me 3-bedroom condos in Irvine under $1.5M with a pool.", "search", ["propertySearchAgent"]],
   ["under 1.2m", "search", ["propertySearchAgent"]],
   ["show more", "search", ["propertySearchAgent"]],
+  ["charming craftsman with mountain views", "describe", ["semanticSearchAgent"]],
+  ["Cozy modern home in Pasadena with natural light", "describe", ["semanticSearchAgent"]],
+  ["condo in Laguna Beach with a view", "search", ["propertySearchAgent"]],
+  ["Renovated 3 bed in Irvine under 1.5m", "search", ["propertySearchAgent"]],
   ["Is now a good time to buy in San Diego?", "market", ["marketStatsAgent"]],
   ["What is the average price per sq ft in Pasadena?", "market", ["marketStatsAgent"]],
   ["Show me market trends in Irvine", "market", ["marketStatsAgent"]],
@@ -99,4 +107,13 @@ test("email agent only returns a pending draft", async () => {
   assert.equal(result.draft?.status, "pending_approval");
   assert.match(result.response, /not sent/);
   assert.match(result.response, /1 Main St/);
+});
+
+test("semantic search results are saved, so 'similar homes' can follow", async () => {
+  const result = await realAgents.semanticSearchAgent("charming craftsman with mountain views", "describer");
+  assert.match(result.response, /9 Elm St, Pasadena/);
+  assert.match(result.response, /Charming craftsman/);
+  const { agents, calls } = fakeAgents();
+  await orchestrate("Show me similar homes", "describer", agents);
+  assert.equal((calls[0].args[0] as any).L_ListingID, "42");
 });

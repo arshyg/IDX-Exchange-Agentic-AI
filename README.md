@@ -20,6 +20,8 @@ flowchart LR
     GW -->|"orchestrator skill<br/>runs cli.ts"| WH["onWhatsAppMessage"]
     WH --> O["orchestrate<br/>(classifyIntent)"]
     O -->|"search / mixed"| PS["propertySearchAgent"]
+    O -->|describe| SS["semanticSearchAgent"]
+    SS --> EI
     O -->|"market / mixed"| MS["marketStatsAgent"]
     O -->|recommend| RE["recommendationAgent"]
     O -->|knowledge| RA["ragAgent"]
@@ -34,7 +36,7 @@ flowchart LR
     EM -->|"pending draft"| SE[("Session file")]
     PS -->|"saved filters,<br/>last results"| SE
     AG -->|"only after 'approve'"| GM["Gmail (nodemailer)"]
-    PS & MS & RE & RA & EM & AG --> F["formatForWhatsApp"]
+    PS & SS & MS & RE & RA & EM & AG --> F["formatForWhatsApp"]
     F --> GW
     GW -->|reply| U
 ```
@@ -61,7 +63,7 @@ Two tables that live in a local MySQL database:
 | Conversational multi-turn memory | rets_property | then `npm run ask -- 'with a pool'` | `npm run test:orchestrator` |
 | Market analytics and trends | california_sold | `npm run ask -- 'Show me market trends in Irvine'` | `npm run test:orchestrator` |
 | Comp-validated price assessments | california_sold | part of each recommendation | `npm run test:recommendation` |
-| Semantic similarity search | rets_property (L_Remarks embeddings) | `~/venv/bin/python skills/semantic-search/scripts/semantic.py 'charming craftsman with mountain views'` | `npm run test:semantic` |
+| Semantic similarity search | rets_property (L_Remarks embeddings) | `npm run ask -- 'charming craftsman with mountain views'` | `npm run test:semantic` |
 | Recommendation engine | rets_property + california_sold | after a search: `npm run ask -- 'Show me similar homes'` | `npm run test:recommendation` |
 | RAG knowledge assistant | Indexed docs + MLS field definitions | `npm run ask -- 'What does DOM mean?'` | `npm run test:rag` |
 | Multi-agent orchestration | Both tables | `npm run ask -- 'Find me affordable homes in Pasadena and tell me whether prices are rising.'` | `npm run test:orchestrator` |
@@ -115,11 +117,13 @@ One entry point that classifies each message and routes it to the right agent. M
 flowchart LR
     Q(["Message"]) --> C["classifyIntent"]
     C -->|"search / mixed"| P["propertySearchAgent"]
+    C -->|describe| S["semanticSearchAgent"]
     C -->|"market / mixed"| M["marketStatsAgent"]
     C -->|recommend| R["recommendationAgent"]
     C -->|knowledge| K["ragAgent"]
     C -->|email| E["emailDraftAgent<br/>(draft only)"]
     P --> O(["One reply"])
+    S --> O
     M --> O
     R --> O
     K --> O
@@ -129,6 +133,7 @@ flowchart LR
 | Agent | Status |
 | --- | --- |
 | propertySearchAgent | Working, uses `rets_property` |
+| semanticSearchAgent | Runs the Week 6 skill for free-text descriptions; needs the embeddings index |
 | marketStatsAgent | Working, uses `california_sold` |
 | emailDraftAgent | Composes drafts; approval and sending come in Week 11 |
 | recommendationAgent | Runs the Week 7 skill; needs the embeddings index |

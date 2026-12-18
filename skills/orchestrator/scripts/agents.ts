@@ -1,5 +1,5 @@
 /* The five agents the orchestrator can call (Week 9).
- *   propertySearchAgent (Weeks 2-4) runs here. marketStatsAgent (Week 5), recommendationAgent (Week 7)
+ *   propertySearchAgent (Weeks 2-4) runs here; semanticSearchAgent runs the Week 6 skill. marketStatsAgent (Week 5), recommendationAgent (Week 7)
  *   and ragAgent (Week 8) run the Python skills. emailDraftAgent only drafts; email.ts sends after approval (Week 11).
 */
 
@@ -33,6 +33,7 @@ export interface AgentResult {
 
 export interface Agents {
   propertySearchAgent(query: string, userId: string, options?: { askFollowUps?: boolean }): Promise<AgentResult>;
+  semanticSearchAgent(query: string, userId: string): Promise<AgentResult>;
   marketStatsAgent(query: string, userId: string): Promise<AgentResult>;
   recommendationAgent(listing?: ListingRow): Promise<AgentResult>;
   ragAgent(query: string): Promise<AgentResult>;
@@ -72,6 +73,19 @@ async function propertySearchAgent(query: string, userId: string, { askFollowUps
   ].filter(Boolean);
   const heading = `Active listings in ${[session.city, ...applied].join(", ")} (lowest price first):`;
   return { response: [heading, ...listings.map(formatListingCard)].join("\n\n"), listings };
+}
+
+// Week 6 semantic search. Results are saved so "show me similar homes" can follow.
+async function semanticSearchAgent(query: string, userId: string): Promise<AgentResult> {
+  const { stdout } = await run(PYTHON, [path.join(SKILLS, "semantic-search/scripts/semantic.py"), query, "--json"]);
+  const listings: ListingRow[] = JSON.parse(stdout);
+  if (listings.length === 0) return { response: "No active listings match that description.", listings };
+  updateSession(userId, { lastResults: listings });
+  const cards = listings.map((l) => {
+    const remarks = (l.L_Remarks ?? "").replace(/\s+/g, " ").trim();
+    return remarks ? `${formatListingCard(l)}\n_${remarks.slice(0, 150)}${remarks.length > 150 ? "..." : ""}_` : formatListingCard(l);
+  });
+  return { response: [`Closest matches for "${query}":`, ...cards].join("\n\n"), listings };
 }
 
 async function marketStatsAgent(query: string, userId: string): Promise<AgentResult> {
@@ -117,4 +131,4 @@ async function emailDraftAgent(query: string, userId: string): Promise<AgentResu
   };
 }
 
-export const agents: Agents = { propertySearchAgent, marketStatsAgent, recommendationAgent, ragAgent, emailDraftAgent };
+export const agents: Agents = { propertySearchAgent, semanticSearchAgent, marketStatsAgent, recommendationAgent, ragAgent, emailDraftAgent };

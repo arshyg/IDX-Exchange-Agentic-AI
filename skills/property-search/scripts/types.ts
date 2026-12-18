@@ -8,6 +8,7 @@ export interface ListingRow {
   price: number; beds: number; baths: number; sqft: number; type: string; status: string;
   lat: number; lng: number; YearBuilt: number; AssociationFee: number; DaysOnMarket: number;
   PoolPrivateYN: string; ViewYN: string; FireplaceYN: string; PhotoCount: number;
+  L_Remarks?: string; // only in semantic search results
   LA1_UserFirstName: string; LA1_UserLastName: string; LO1_OrganizationName: string;
 }
 
