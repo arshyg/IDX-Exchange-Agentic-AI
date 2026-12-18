@@ -10,7 +10,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { searchActiveListings } from "../../property-search/scripts/search.ts";
 import { formatListingCard } from "../../property-search/scripts/format.ts";
-import { getSession, updateSession, type UserSession } from "../../property-search/scripts/session.ts";
+import { emptySearch, getSession, updateSession, type UserSession } from "../../property-search/scripts/session.ts";
 import type { ListingRow } from "../../property-search/scripts/types.ts";
 import { extractCity, parseFilters } from "./classifyIntent.ts";
 import { draftEmail, emailTemplate, weeklyMarketReport, type EmailDraft } from "./email.ts";
@@ -42,14 +42,19 @@ export interface Agents {
 
 async function propertySearchAgent(query: string, userId: string, { askFollowUps = true } = {}): Promise<AgentResult> {
   const more = /\b(show|see) more\b|^more\b/i.test(query);
-  const updates: Partial<UserSession> = { conversationStep: getSession(userId).conversationStep + 1 };
-  for (const [key, value] of Object.entries(await parseFilters(query))) {
+  const filters = await parseFilters(query);
+  const previous = getSession(userId);
+  // Naming a city starts a fresh search; a message without one refines the current search
+  const newSearch = filters.city !== null;
+  const updates: Partial<UserSession> = { conversationStep: previous.conversationStep + 1, ...(newSearch ? emptySearch() : {}) };
+  for (const [key, value] of Object.entries(filters)) {
     if (value !== null) (updates as Record<string, unknown>)[key] = value;
   }
   const session = updateSession(userId, updates);
 
   if (!session.city) return { response: "Which city are you looking in?" };
-  if (askFollowUps && !more) {
+  const refining = !newSearch && previous.page !== undefined; // results already shown: don't ask setup questions again
+  if (askFollowUps && !more && !refining) {
     if (!session.maxPrice) return { response: "What is your budget?" };
     if (!session.type) return { response: "Any preferences: condo, townhome, or single family?" };
   }

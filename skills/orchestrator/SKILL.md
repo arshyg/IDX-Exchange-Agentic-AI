@@ -15,6 +15,9 @@ For any real estate message, use the `exec` tool to run:
 - `<message>`: the user's message. Keep only letters, digits, spaces, and `$ . , ? - @ + _` (so email addresses survive). Always wrap it in single quotes.
   - Rewrite short answers into search phrases: "1.2M" → `under 1.2m`, "Irvine" → `in Irvine`, "3" (to a beds question) → `3 beds`.
 
+- To start a new search from scratch (the user says start over, or wants to drop filters), run the command with the message `start over`. A message that names a city also starts a fresh search.
+- Never edit or delete session files, and always run the command above, never a copy of the code from another folder.
+
 Send listing cards as-is and summarize market numbers in a few sentences. Use only what the output says. If the output is a question, ask the user that question. If it says something is unavailable, say so and do not make up an answer.
 
 ## Email (approval required)

@@ -117,3 +117,29 @@ test("semantic search results are saved, so 'similar homes' can follow", async (
   await orchestrate("Show me similar homes", "describer", agents);
   assert.equal((calls[0].args[0] as any).L_ListingID, "42");
 });
+
+test("naming a city starts a fresh search instead of stacking old filters", async () => {
+  updateSession("stuck", { city: "Pasadena", maxPrice: 900000, type: "Condominium", pool: "True", page: 1 });
+  const result = await realAgents.propertySearchAgent("homes in Irvine", "stuck");
+  assert.equal(result.response, "What is your budget?"); // asked before any database call
+  const { getSession } = await import("../skills/property-search/scripts/session.ts");
+  const session = getSession("stuck");
+  assert.equal(session.city, "Irvine");
+  assert.equal(session.pool, undefined);
+  assert.equal(session.type, undefined);
+  assert.equal(session.maxPrice, undefined);
+});
+
+test("'start over' clears saved filters but keeps the last results", async () => {
+  updateSession("resetter", { city: "Pasadena", maxPrice: 900000, pool: "True", page: 2, lastResults: [listing] });
+  const { agents, calls } = fakeAgents();
+  const result = await orchestrate("start over", "resetter", agents);
+  assert.equal(result.intent, "reset");
+  assert.equal(calls.length, 0);
+  const { getSession } = await import("../skills/property-search/scripts/session.ts");
+  const session = getSession("resetter");
+  assert.equal(session.city, undefined);
+  assert.equal(session.pool, undefined);
+  assert.equal(session.page, undefined);
+  assert.equal(session.lastResults?.length, 1);
+});

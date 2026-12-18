@@ -27,8 +27,9 @@ export async function searchActiveListings(filters: PropertyFilters, page = 1, l
   if (filters.baths)    { sql += " AND LM_Dec_3 >= ?";      params.push(filters.baths); }
   if (filters.sqft)     { sql += " AND LM_Int2_3 >= ?";     params.push(filters.sqft); }
   if (filters.type)     { sql += " AND L_Type_ = ?";        params.push(filters.type); }
-  if (filters.pool)     { sql += " AND PoolPrivateYN = ?";  params.push(filters.pool); }
-  if (filters.hasView)  { sql += " AND ViewYN = ?";         params.push(filters.hasView); }
+  // Yes/no columns hold '1' for yes (not 'True'), so any saved pool/view preference means '1'
+  if (filters.pool)     { sql += " AND PoolPrivateYN = '1'"; }
+  if (filters.hasView)  { sql += " AND ViewYN = '1'"; }
 
   sql += " ORDER BY L_SystemPrice ASC LIMIT ? OFFSET ?";
   params.push(limit, offset);

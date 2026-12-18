@@ -49,3 +49,9 @@ export function updateSession(userId: string, updates: Partial<UserSession>): Us
 export function clearSession(userId: string): void {
   fs.rmSync(sessionFile(userId), { force: true });
 }
+
+// Search filters only (keeps lastResults for "similar homes" and any pending email draft)
+const SEARCH_KEYS = ["city", "maxPrice", "beds", "baths", "sqft", "type", "pool", "hasView", "page"] as const;
+export function emptySearch(): Partial<UserSession> {
+  return Object.fromEntries(SEARCH_KEYS.map((key) => [key, undefined]));
+}
