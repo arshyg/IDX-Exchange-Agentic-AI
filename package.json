@@ -11,6 +11,7 @@
     "test:rag": "~/venv/bin/python tests/test_rag.py",
     "test:orchestrator": "tsx --test tests/test-orchestrator.ts",
     "test:whatsapp-layer": "tsx --test tests/test-whatsapp-layer.ts",
+    "test:email-safety": "tsx --test tests/test-email-safety.ts",
     "ask": "tsx skills/orchestrator/scripts/cli.ts --user demo --trace",
     "parse": "tsx skills/property-search/scripts/cli.ts --filters-only",
     "search": "tsx skills/property-search/scripts/cli.ts"
@@ -29,12 +30,14 @@
   "homepage": "https://github.com/arshyg/IDX-Exchange-Agentic-AI#readme",
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
     "dotenv": "^18.0.8",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.7"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

@@ -95,7 +95,7 @@ test("recommend passes the user's top saved result", async () => {
 
 test("email agent only returns a pending draft", async () => {
   updateSession("writer", { lastResults: [listing] });
-  const result = await realAgents.emailDraftAgent("Email me these homes", "writer");
+  const result = await realAgents.emailDraftAgent("Email these homes to me@example.com", "writer");
   assert.equal(result.draft?.status, "pending_approval");
   assert.match(result.response, /not sent/);
   assert.match(result.response, /1 Main St/);

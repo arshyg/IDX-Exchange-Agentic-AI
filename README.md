@@ -126,3 +126,16 @@ WhatsApp → OpenClaw → `cli.ts` → `onWhatsAppMessage` → `orchestrate` →
 * Setup: link the skill into OpenClaw (`ln -s "$PWD/skills/orchestrator" ~/.openclaw/workspace/skills/orchestrator`), then `openclaw gateway restart`.
 
 Tests: `npm run test:whatsapp-layer` (no API key, database or WhatsApp needed).
+
+**Email agent and safety guardrails (Week 11)**
+
+Email drafts on request and sends only after the user approves.
+
+1. Ask: `email the Irvine market report to jane@example.com` (or `email these homes to ...` after a search). The reply is a preview marked *pending approval, not sent*.
+2. Reply `approve` to send it, or `cancel` to discard it. Only the whole reply counts, and a draft can only be sent once.
+
+* The weekly market report is an HTML template filled with the Week 5 `california_sold` numbers.
+* Sending uses Gmail through nodemailer. Add `EMAIL_USER` and `EMAIL_PASSWORD` (a Gmail app password) to `.env`. They are never logged.
+* Every query returns at most 50 rows.
+
+Tests: `npm run test:email-safety` (no API key, database or Gmail account needed). These check that drafts never send, that approving sends exactly once, that cancel and approving with no draft send nothing, that credentials stay out of logs, and the 50-row cap.

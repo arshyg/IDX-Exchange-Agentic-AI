@@ -5,6 +5,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import type { EmailDraft } from "../../orchestrator/scripts/email.ts";
 import type { ListingRow } from "./types.ts";
 
 export interface UserSession {
@@ -18,6 +19,7 @@ export interface UserSession {
   hasView?: string;
   page?: number;
   lastResults?: ListingRow[];
+  pendingDraft?: EmailDraft; // Week 11: waiting for the user to reply "approve"
   conversationStep: number;
 }
 

@@ -1,7 +1,12 @@
 import { query } from "./db.ts";
 import type { PropertyFilters, ListingRow, SoldRow } from "./types.ts";
 
+// Safety rule (Week 11): never return more than 50 rows per query
+export const MAX_ROWS = 50;
+export const clampLimit = (limit: number) => Math.min(Math.max(1, limit), MAX_ROWS);
+
 export async function searchActiveListings(filters: PropertyFilters, page = 1, limit = 10) {
+  limit = clampLimit(limit);
   const offset = (page - 1) * limit;
   let sql = `
     SELECT

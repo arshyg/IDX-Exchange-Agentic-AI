@@ -3,9 +3,14 @@
 import { getSession } from "../../property-search/scripts/session.ts";
 import { agents as realAgents, type AgentResult, type Agents } from "./agents.ts";
 import { classifyIntent, type Intent } from "./classifyIntent.ts";
+import { approvePendingDraft, cancelPendingDraft, sendApprovedEmail, type Sender } from "./email.ts";
+
+// Only a whole-message reply counts, so "I approve of this area" never sends anything
+const APPROVE = /^\s*(approve|approved|yes,? send it|send it)\s*[.!]*\s*$/i;
+const CANCEL  = /^\s*(cancel|discard|don'?t send it)\s*[.!]*\s*$/i;
 
 export interface OrchestratorResult extends AgentResult {
-  intent: Intent;
+  intent: Intent | "approve" | "cancel";
   agentsUsed: (keyof Agents)[];
 }
 
@@ -24,7 +29,11 @@ export function formatCombinedResponse(listings: AgentResult, stats: AgentResult
 }
 
 // `agents` can be replaced in tests
-export async function orchestrate(query: string, userId: string, agents: Agents = realAgents): Promise<OrchestratorResult> {
+// `send` can be replaced in tests
+export async function orchestrate(query: string, userId: string, agents: Agents = realAgents, send: Sender = sendApprovedEmail): Promise<OrchestratorResult> {
+  if (APPROVE.test(query)) return { intent: "approve", agentsUsed: [], response: await approvePendingDraft(userId, send) };
+  if (CANCEL.test(query))  return { intent: "cancel", agentsUsed: [], response: cancelPendingDraft(userId) };
+
   const intent = await classifyIntent(query);
 
   switch (intent) {

@@ -1,6 +1,6 @@
 /* The five agents the orchestrator can call (Week 9).
  *   propertySearchAgent (Weeks 2-4) runs here. marketStatsAgent (Week 5), recommendationAgent (Week 7)
- *   and ragAgent (Week 8) run the Python skills. emailDraftAgent only drafts; sending is Week 11.
+ *   and ragAgent (Week 8) run the Python skills. emailDraftAgent only drafts; email.ts sends after approval (Week 11).
 */
 
 import { execFile } from "node:child_process";
@@ -13,6 +13,7 @@ import { formatListingCard } from "../../property-search/scripts/format.ts";
 import { getSession, updateSession, type UserSession } from "../../property-search/scripts/session.ts";
 import type { ListingRow } from "../../property-search/scripts/types.ts";
 import { extractCity, parseFilters } from "./classifyIntent.ts";
+import { draftEmail, emailTemplate, weeklyMarketReport, type EmailDraft } from "./email.ts";
 
 const run = promisify(execFile);
 const SKILLS = path.resolve(fs.realpathSync(import.meta.dirname), "../..");
@@ -27,7 +28,7 @@ async function runSkill(script: string, input: string): Promise<AgentResult> {
 export interface AgentResult {
   response: string;
   listings?: ListingRow[];
-  draft?: { subject: string; body: string; status: "pending_approval" };
+  draft?: EmailDraft & { status: "pending_approval" };
 }
 
 export interface Agents {
@@ -88,23 +89,31 @@ async function ragAgent(query: string): Promise<AgentResult> {
   return runSkill("rag-knowledge/scripts/rag.py", query);
 }
 
-// Only composes a draft. There is no send function; approval and sending are Week 11.
+// Only composes a draft and saves it as pending. Sending happens in email.ts after the user replies "approve".
 async function emailDraftAgent(query: string, userId: string): Promise<AgentResult> {
+  const to = query.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)?.[0];
+  if (!to) return { response: "Who should I send it to? Include their email address, for example: email the Irvine market report to jane@example.com" };
+
   const session = getSession(userId);
-  let subject: string, body: string;
-  if (/\b(market|trends?|stats|prices?)\b/i.test(query)) {
+  let subject: string, text: string, html: string;
+  if (/\b(market|trends?|stats|prices?|report)\b/i.test(query)) {
     const city = extractCity(query) ?? session.city;
     if (!city) return { response: "Which city should the market email cover?" };
-    subject = `${city} market summary`;
-    body = (await marketStatsAgent(query, userId)).response;
+    subject = `Weekly market report: ${city}`;
+    text = (await marketStatsAgent(query, userId)).response;
+    html = weeklyMarketReport(city, text);
   } else {
     if (!session.lastResults?.length) return { response: "Search for homes first, then I can draft an email with the results." };
     subject = `Homes in ${session.lastResults[0].L_City}`;
-    body = session.lastResults.map(formatListingCard).join("\n\n");
+    text = session.lastResults.map(formatListingCard).join("\n\n");
+    html = emailTemplate(subject, text, "Source: active listings in rets_property.");
   }
+
+  const { draft, status } = await draftEmail(to, subject, html);
+  updateSession(userId, { pendingDraft: draft });
   return {
-    response: `Draft email (not sent)\nSubject: ${subject}\n\n${body}`,
-    draft: { subject, body, status: "pending_approval" },
+    response: `Draft email (pending approval, not sent)\nTo: ${to}\nSubject: ${subject}\n\n${text}\n\nReply "approve" to send it or "cancel" to discard it.`,
+    draft: { ...draft, status },
   };
 }
 
