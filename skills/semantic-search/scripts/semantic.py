@@ -89,7 +89,7 @@ def fetch_active_listings(listing_ids: list[str]) -> list[dict]:
         SELECT
           L_ListingID, L_Address, L_City,
           L_SystemPrice AS price, L_Keyword2 AS beds, LM_Dec_3 AS baths,
-          LM_Int2_3 AS sqft, DaysOnMarket, L_Remarks
+          LM_Int2_3 AS sqft, DaysOnMarket, PhotoCount, L_Remarks
         FROM rets_property
         WHERE L_Status = 'Active' AND L_ListingID IN ({placeholders})
     """

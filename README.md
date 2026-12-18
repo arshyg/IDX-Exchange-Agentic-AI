@@ -149,7 +149,7 @@ Every WhatsApp message goes through the orchestrator, so one chat handles search
 
 WhatsApp → OpenClaw → `cli.ts` → `onWhatsAppMessage` → `orchestrate` → agents → `rets_property` / `california_sold` → formatted reply → WhatsApp
 
-* Listing cards use the WhatsApp format (🏠 address, 💰 price, 🛏 beds/baths, 📐 sqft, 📅 days on market), at most 5 per reply.
+* Listing cards use the WhatsApp format (🏠 address, 💰 price, 🛏 beds/baths, 📐 sqft, 📅 days on market, 📸 photo count), at most 5 per reply.
 * Errors return "Sorry, I hit an issue. Please try again." instead of nothing.
 * Setup: link the skill into OpenClaw (`ln -s "$PWD/skills/orchestrator" ~/.openclaw/workspace/skills/orchestrator`), then `openclaw gateway restart`.
 

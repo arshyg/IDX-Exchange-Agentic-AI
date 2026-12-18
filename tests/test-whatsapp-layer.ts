@@ -20,12 +20,12 @@ function fakeAgents(overrides: Partial<Agents> = {}): Agents {
 
 test("listing card uses the handbook's WhatsApp format", () => {
   const card = formatListingCard({
-    L_Address: "1 Main St", L_City: "Irvine", price: "1250000", beds: 3, baths: 2, sqft: 1600, DaysOnMarket: 12,
+    L_Address: "1 Main St", L_City: "Irvine", price: "1250000", beds: 3, baths: 2, sqft: 1600, DaysOnMarket: 12, PhotoCount: 26,
   } as any);
   assert.equal(card,
     "🏠 *1 Main St, Irvine*\n" +
     "💰 $1,250,000 | 🛏 3bd/2ba | 📐 1600 sqft\n" +
-    "📅 12 days on market");
+    "📅 12 days on market | 📸 26 photos");
 });
 
 test("mixed reply keeps both the listings and the market half", async () => {
